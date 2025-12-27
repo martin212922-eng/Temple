@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Temple RD | Inversión Élite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #050505; color: #ffffff; overflow-x: hidden; }
+        .glass-card { background: rgba(20, 20, 20, 0.8); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .gold-gradient { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+        .chart-container { position: relative; width: 100%; max-width: 600px; margin: 0 auto; height: 250px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="selection:bg-amber-500 selection:text-black">
+    <div id="notification" class="fixed top-6 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 rounded-2xl shadow-2xl font-bold text-sm hidden"></div>
+
+    <div id="view-login" class="min-h-screen flex flex-col items-center justify-center p-6 bg-[radial-gradient(circle_at_top,#1e1b1e,transparent)]">
+        <div class="w-full max-w-sm text-center">
+            <div class="text-6xl mb-4">🏛️</div>
+            <h1 class="text-4xl font-extrabold tracking-tighter mb-2">TEMPLE <span class="text-amber-500">RD</span></h1>
+            <p class="text-neutral-500 text-xs font-bold uppercase tracking-widest mb-10">Inversiones de Alto Nivel</p>
+            <div class="space-y-4">
+                <input id="log-phone" type="tel" placeholder="Teléfono" class="w-full bg-neutral-900/50 p-5 rounded-2xl border border-neutral-800 outline-none focus:border-amber-500 transition-all text-white">
+                <input id="log-pass" type="password" placeholder="Contraseña" class="w-full bg-neutral-900/50 p-5 rounded-2xl border border-neutral-800 outline-none focus:border-amber-500 transition-all text-white">
+                <button onclick="Core.auth.login()" class="w-full gold-gradient p-5 rounded-2xl font-extrabold text-black shadow-lg shadow-amber-500/20 active:scale-95 transition-transform uppercase tracking-widest">Entrar</button>
+                <button onclick="UI.nav('register')" class="text-neutral-500 text-xs font-bold mt-4 uppercase tracking-widest">Crear cuenta nueva</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-register" class="min-h-screen hidden flex flex-col items-center justify-center p-6">
+        <div class="w-full max-w-sm glass-card p-8 rounded-[2.5rem]">
+            <h2 class="text-2xl font-bold mb-6 text-center">Registro de Socio</h2>
+            <div class="space-y-4">
+                <input id="reg-name" type="text" placeholder="Nombre Completo" class="w-full bg-black p-5 rounded-2xl border border-neutral-800 outline-none text-white">
+                <input id="reg-phone" type="tel" placeholder="Teléfono" class="w-full bg-black p-5 rounded-2xl border border-neutral-800 outline-none text-white">
+                <input id="reg-pass" type="password" placeholder="Crear Contraseña" class="w-full bg-black p-5 rounded-2xl border border-neutral-800 outline-none text-white">
+                <button onclick="Core.auth.register()" class="w-full gold-gradient p-5 rounded-2xl font-bold text-black uppercase">Registrarse</button>
+                <button onclick="UI.nav('login')" class="text-neutral-500 text-xs mt-4 block w-full text-center uppercase text-white">Ya tengo cuenta</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-home" class="hidden min-h-screen pb-24">
+        <header class="p-6 flex justify-between items-center sticky top-0 bg-black/80 backdrop-blur-md z-50">
+            <div class="flex items-center gap-3">
+                <div id="user-avatar" class="w-12 h-12 bg-neutral-800 rounded-2xl flex items-center justify-center text-amber-500 font-black text-xl border border-neutral-700">T</div>
+                <div>
+                    <p id="user-name" class="font-bold text-lg leading-none">Usuario</p>
+                    <p class="text-[10px] text-amber-500 font-black uppercase tracking-tighter">Socio Verificado</p>
+                </div>
+            </div>
+            <button onclick="Core.auth.logout()" class="p-3 bg-neutral-900 rounded-xl text-xs font-bold">SALIR</button>
+        </header>
+        <div class="px-6 space-y-6">
+            <div class="gold-gradient p-8 rounded-[2.5rem] text-black relative overflow-hidden">
+                <p class="text-[10px] font-black uppercase tracking-widest opacity-60 mb-1">Balance Disponible</p>
+                <h2 class="text-5xl font-black tracking-tighter mb-6">RD$ <span id="balance-val">0.00</span></h2>
+                <div class="flex justify-between items-center border-t border-black/10 pt-4">
+                    <p class="text-xs font-bold uppercase">Plan: <span id="plan-name">Ninguno</span></p>
+                    <p id="invested-val" class="text-xs font-black">RD$ 0</p>
+                </div>
+            </div>
+            <div class="glass-card p-6 rounded-[2rem]">
+                <h3 class="text-sm font-bold mb-4 px-2">Proyección 30 Días 📈</h3>
+                <div class="chart-container"><canvas id="growthChart"></canvas></div>
+            </div>
+            <div id="task-card" onclick="Core.biz.claimDaily()" class="glass-card p-8 rounded-[2.5rem] text-center cursor-pointer">
+                <div class="text-4xl mb-2">💎</div>
+                <h4 class="font-black text-xl mb-1 uppercase tracking-tighter">Procesar Ganancias</h4>
+                <p id="task-status" class="text-xs text-neutral-500 font-bold uppercase">Haz clic para recibir tu pago diario</p>
+            </div>
+            <div id="plans-list" class="grid gap-3"></div>
+        </div>
+    </div>
+
+    <div id="view-bank" class="hidden min-h-screen p-8">
+        <h2 class="text-3xl font-black mb-8">Gestión de <br><span class="text-amber-500">Retiros</span></h2>
+        <div class="glass-card p-8 rounded-[2.5rem] space-y-6 text-white">
+            <select id="bank-name" class="w-full bg-black p-4 rounded-xl border border-neutral-800 outline-none text-white"><option value="Banreservas">Banreservas</option><option value="Banco Popular">Banco Popular</option></select>
+            <input id="bank-acc" type="text" placeholder="Número de Cuenta" class="w-full bg-black p-4 rounded-xl border border-neutral-800 text-white">
+            <input id="bank-holder" type="text" placeholder="Titular" class="w-full bg-black p-4 rounded-xl border border-neutral-800 text-white">
+            <button onclick="Core.biz.saveBank()" class="w-full gold-gradient p-5 rounded-2xl font-black text-black uppercase">Guardar Datos</button>
+        </div>
+        <button onclick="Core.biz.requestWithdraw()" class="w-full mt-10 gold-gradient p-6 rounded-[2rem] text-black font-black uppercase">Solicitar Retiro</button>
+    </div>
+
+    <div id="view-admin" class="hidden min-h-screen bg-neutral-950 p-6">
+        <h2 class="text-xl font-black text-red-500 italic mb-10">MODO MASTER</h2>
+        <div class="flex gap-2 mb-6">
+            <input id="adm-query" class="flex-1 bg-black p-4 rounded-xl border border-neutral-800 text-white" placeholder="Teléfono Socio">
+            <button onclick="Core.admin.search()" class="bg-amber-500 text-black px-6 rounded-xl font-bold">IR</button>
+        </div>
+        <div id="adm-result" class="hidden glass-card p-8 rounded-[2.5rem] border-amber-500/30 text-white">
+            <h3 id="adm-found-name" class="text-2xl font-black mb-6 text-white">Nombre</h3>
+            <div class="grid grid-cols-2 gap-3 text-white">
+                <button onclick="Core.admin.modBal(500)" class="bg-emerald-500/10 text-emerald-500 p-4 rounded-xl font-bold">+500</button>
+                <button onclick="Core.admin.modBal(-500)" class="bg-red-500/10 text-red-500 p-4 rounded-xl font-bold">-500</button>
+                <button onclick="Core.admin.setPlan(1000)" class="bg-neutral-900 p-4 rounded-xl font-bold">1k</button>
+                <button onclick="Core.admin.setPlan(4000)" class="bg-neutral-900 p-4 rounded-xl font-bold">4k</button>
+            </div>
+        </div>
+    </div>
+
+    <nav id="nav-bar" class="fixed bottom-0 w-full glass-card border-t border-neutral-800/50 flex justify-around p-5 z-50 rounded-t-[2.5rem] hidden">
+        <button onclick="UI.nav('home')" class="text-amber-500">🏠<br><span class="text-[9px] uppercase">Inicio</span></button>
+        <button onclick="UI.nav('bank')" class="text-neutral-500">🏦<br><span class="text-[9px] uppercase">Banco</span></button>
+    </nav>
+
+    <script>
+        const MASTER_PASS = "Templamartin";
+        const PLANS = [{id:1000, name:"Plan Bronce", roi:2000},{id:4000, name:"Plan VIP Oro", roi:8000}];
+        let db = JSON.parse(localStorage.getItem('temple_permanente_db')) || {};
+        let session = null; let chart = null;
+
+        const UI = {
+            nav: (id) => {
+                ['login','register','home','bank','admin'].forEach(v => {
+                    const el = document.getElementById('view-'+v);
+                    if(el) el.classList.add('hidden');
+                });
+                document.getElementById('view-'+id).classList.remove('hidden');
+                const nav = document.getElementById('nav-bar');
+                (id === 'home' || id === 'bank') ? nav.classList.remove('hidden') : nav.classList.add('hidden');
+                if(id === 'home') UI.renderHome();
+                window.scrollTo(0,0);
+            },
+            notify: (m, t='success') => {
+                const n = document.getElementById('notification');
+                n.innerText = m; n.className = 'fixed top-6 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 rounded-2xl shadow-2xl font-bold text-sm ' + (t === 'success' ? 'bg-amber-500 text-black' : 'bg-red-600 text-white');
+                n.classList.remove('hidden'); setTimeout(() => n.classList.add('hidden'), 3000);
+            },
+            renderHome: () => {
+                if(!session) return;
+                document.getElementById('user-name').innerText = session.name;
+                document.getElementById('balance-val').innerText = session.balance.toLocaleString('en-US',{minimumFractionDigits:2});
+                document.getElementById('invested-val').innerText = 'RD$ ' + session.invested;
+                document.getElementById('plan-name').innerText = session.tier > 0 ? 'RD$ ' + session.tier : 'Ninguno';
+                const today = new Date().toDateString();
+                document.getElementById('task-status').innerText = session.lastClaim === today ? "✅ Ganancia del día recibida" : "Haz clic para recibir tu pago diario";
+                const list = document.getElementById('plans-list');
+                list.innerHTML = PLANS.map(p => `<div class="glass-card p-5 rounded-2xl flex justify-between items-center text-white"><div><p class="font-bold text-sm">${p.name}</p></div>${session.tier === p.id ? '<span class="text-emerald-500 font-bold">ACTIVO</span>' : '<button onclick="Core.biz.activatePlan(' + p.id + ')" class="bg-neutral-800 px-3 py-1 rounded text-[10px]">ACTIVAR</button>'}</div>`).join('');
+                UI.renderChart();
+            },
+            renderChart: () => {
+                const ctx = document.getElementById('growthChart').getContext('2d');
+                if(chart) chart.destroy();
+                let data = []; let current = session.balance; let daily = session.tier > 0 ? (session.tier * 2) / 30 : 0;
+                for(let i=0; i<30; i++) { current += daily; data.push(current); }
+                chart = new Chart(ctx, { type: 'line', data: { labels: Array.from({length:30}, (_,i)=>i+1), datasets: [{ data: data, borderColor: '#f59e0b', borderWidth: 3, fill: true, backgroundColor: 'rgba(245, 158, 11, 0.05)', tension: 0.4, pointRadius: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: {display: false} }, scales: { x: {display: false}, y: {grid: {color: 'rgba(255,255,255,0.05)'}, ticks: {color: '#555', font: {size: 10}}} } } });
+            }
+        };
+
+        const Core = {
+            auth: {
+                register: () => {
+                    const n = document.getElementById('reg-name').value; const p = document.getElementById('reg-phone').value; const w = document.getElementById('reg-pass').value;
+                    if(!n || !p || !w) return UI.notify('Faltan datos','error');
+                    db[p] = { name: n, phone: p, pass: w, balance: 0, invested: 0, tier: 0, lastClaim: '', bank: null };
+                    localStorage.setItem('temple_permanente_db', JSON.stringify(db)); UI.nav('login');
+                },
+                login: () => {
+                    const p = document.getElementById('log-phone').value; const w = document.getElementById('log-pass').value;
+                    if(w === MASTER_PASS) return UI.nav('admin');
+                    if(db[p] && db[p].pass === w) { session = db[p]; UI.nav('home'); } else UI.notify('Error','error');
+                },
+                logout: () => { session = null; UI.nav('login'); }
+            },
+            biz: {
+                save: () => { db[session.phone] = session; localStorage.setItem('temple_permanente_db', JSON.stringify(db)); UI.renderHome(); },
+                claimDaily: () => {
+                    if(session.tier === 0) return UI.notify('Activa un plan','error');
+                    const today = new Date().toDateString(); if(session.lastClaim === today) return UI.notify('Ya cobraste');
+                    session.balance += (session.tier * 2) / 30; session.lastClaim = today; Core.biz.save();
+                },
+                activatePlan: (id) => { session.tier = id; session.invested = id; Core.biz.save(); },
+                saveBank: () => { session.bank = { a: document.getElementById('bank-acc').value }; Core.biz.save(); UI.notify('Guardado'); },
+                requestWithdraw: () => { if(new Date().getDay() !== 1) return UI.notify('Solo Lunes','error'); session.balance = 0; Core.biz.save(); UI.notify('Solicitado'); }
+            },
+            admin: {
+                target: null,
+                search: () => {
+                    const q = document.getElementById('adm-query').value;
+                    if(db[q]) { Core.admin.target = db[q]; document.getElementById('adm-found-name').innerText = db[q].name; document.getElementById('adm-result').classList.remove('hidden'); }
+                },
+                modBal: (v) => { Core.admin.target.balance += v; Core.biz.save.call({session: Core.admin.target}); UI.notify('OK'); },
+                setPlan: (v) => { Core.admin.target.tier = v; Core.admin.target.invested = v; Core.biz.save.call({session: Core.admin.target}); UI.notify('Plan OK'); }
+            }
+        };
+        window.onload = () => UI.nav('login');
+    </script>
+</body>
+</html>
